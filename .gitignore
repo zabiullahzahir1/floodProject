@@ -1,0 +1,48 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+build/
+dist/
+eggs/
+*.egg-info/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+myvenv/
+
+# Logs and databases
+*.log
+.pytest_cache/
+.coverage
+coverage.xml
+
+# IDEs and editors
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Python-specific
+*.pem
+*.env
+
+# Ignore model checkpoints (use Git LFS or external storage instead)
+*.pth
+*.pt
+*.bin
+
+# Ignore large datasets and outputs
+*.npz
+*.npy
+outputs/

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flood Area Segmentation | AI Dashboard</title>
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --card-bg: #161b2a;
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.3);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    background-color: var(--bg);
+    background-image: 
+        radial-gradient(circle at 20% 30%, #1e293b 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, #0f172a 0%, transparent 40%);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1.5rem;
+  }
+
+  header { text-align: center; margin-bottom: 3rem; }
+  h1 { 
+    font-size: 2.5rem; 
+    font-weight: 800; 
+    letter-spacing: -0.025em;
+    background: linear-gradient(to right, #fff, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 0.5rem;
+  }
+  .sub { color: var(--text-muted); font-size: 1.1rem; }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 1.5rem;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 900px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(10px);
+  }
+
+  .drop-zone {
+    border: 2px dashed rgba(56, 189, 248, 0.4);
+    border-radius: 1rem;
+    padding: 4rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: rgba(15, 23, 42, 0.5);
+  }
+
+  .drop-zone:hover {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.05);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px -5px var(--accent-glow);
+  }
+
+  .drop-zone svg { margin-bottom: 1rem; filter: drop-shadow(0 0 8px var(--accent-glow)); }
+  .drop-zone p { color: var(--text-muted); font-size: 1rem; }
+
+  .btn {
+    display: inline-block;
+    margin-top: 1.5rem;
+    padding: 0.75rem 2.5rem;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn:hover {
+    background: #7dd3fc;
+    transform: scale(1.05);
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+
+  #preview { 
+    max-width: 100%; 
+    border-radius: 1rem; 
+    margin: 2rem 0; 
+    display: none; 
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  /* Analysis Results Section */
+  .results { 
+    margin-top: 3rem; 
+    display: none; 
+    animation: fadeIn 0.6s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .stat-grid {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 2rem;
+  }
+
+  .stat-box {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    border-radius: 1rem;
+    padding: 1.5rem 3rem;
+    text-align: center;
+  }
+
+  .stat-label { color: var(--text-muted); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+  .stat-value { color: var(--accent); font-weight: 800; font-size: 2.5rem; display: block; text-shadow: 0 0 15px var(--accent-glow); }
+
+  .imgs-grid { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; 
+    gap: 1.5rem; 
+  }
+
+  .img-card {
+    background: #0f172a;
+    border-radius: 1rem;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .img-card img { width: 100%; display: block; transition: transform 0.5s; }
+  .img-card:hover img { transform: scale(1.03); }
+  .img-card figcaption { 
+    padding: 1rem; 
+    text-align: center; 
+    font-weight: 500; 
+    color: var(--text-muted);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  /* Loader */
+  #spinner { 
+    display: none; 
+    text-align: center; 
+    padding: 2rem; 
+    color: var(--accent); 
+  }
+
+  .spinner-ring {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    border: 3px solid rgba(56, 189, 248, 0.1);
+    border-radius: 50%;
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 1rem;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  input[type="file"] { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Flood Area Segmentation</h1>
+  <p class="sub">Advanced Computer Vision Analysis Dashboard</p>
+</header>
+
+<div class="card">
+  <div class="drop-zone" id="dropZone">
+    <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <p>Drop satellite imagery here to begin analysis</p>
+    <button class="btn" onclick="document.getElementById('fileInput').click()">Select Source File</button>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+
+  <img id="preview" alt="Input Preview">
+
+  <div id="spinner">
+    <div class="spinner-ring"></div>
+    <p>Extracting Features via DINOv2...</p>
+  </div>
+
+  <div class="results" id="results">
+    <div class="stat-grid">
+        <div class="stat-box">
+            <span class="stat-label">Calculated Flood Coverage</span>
+            <span class="stat-value"><span id="floodPct">-</span>%</span>
+        </div>
+    </div>
+
+    <div class="imgs-grid">
+      <figure class="img-card">
+        <img id="overlayImg" alt="Neural Overlay">
+        <figcaption>AI Probability Overlay</figcaption>
+      </figure>
+      <figure class="img-card">
+        <img id="maskImg" alt="Binary Map">
+        <figcaption>Final Segmentation Mask</figcaption>
+      </figure>
+    </div>
+  </div>
+</div>
+
+<script>
+const dropZone  = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const preview   = document.getElementById('preview');
+const spinner   = document.getElementById('spinner');
+const results   = document.getElementById('results');
+
+// Add drag/drop handlers
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+  dropZone.addEventListener(evt, e => e.preventDefault());
+});
+
+dropZone.addEventListener('dragover', () => dropZone.classList.add('dragover'));
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  const f = e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+function handleFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => { 
+    preview.src = e.target.result; 
+    preview.style.display = 'block'; 
+    preview.scrollIntoView({ behavior: 'smooth' });
+  };
+  reader.readAsDataURL(file);
+  results.style.display = 'none';
+  runPrediction(file);
+}
+
+async function runPrediction(file) {
+  spinner.style.display = 'block';
+  const form = new FormData();
+  form.append('file', file);
+  
+  try {
+    const resp = await fetch('/predict', { method: 'POST', body: form });
+    if (!resp.ok) throw new Error('API processing failed');
+    
+    const data = await resp.json();
+    document.getElementById('floodPct').textContent = data.flood_coverage_percent;
+    document.getElementById('overlayImg').src = 'data:image/png;base64,' + data.overlay_image_base64;
+    document.getElementById('maskImg').src    = 'data:image/png;base64,' + data.mask_image_base64;
+    
+    results.style.display = 'block';
+    setTimeout(() => results.scrollIntoView({ behavior: 'smooth' }), 100);
+  } catch(err) {
+    alert('Analysis Error: ' + err.message);
+  } finally {
+    spinner.style.display = 'none';
+  }
+}
+</script>
+</body>
+</html>
